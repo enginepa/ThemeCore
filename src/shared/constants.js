@@ -30,6 +30,7 @@ export const CT_ATTRS = Object.freeze({
 });
 
 export const CT_EVENTS = Object.freeze({
+    READY: 'clover:themecore:ready',
     CHANGED: 'clover:theme:changed',
     DISPOSED: 'clover:theme:disposed',
 });

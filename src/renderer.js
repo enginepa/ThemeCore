@@ -79,6 +79,11 @@ export default function onLoad() {
     });
 
     globalThis[GLOBAL_KEY] = publicApi;
+    try {
+        window.dispatchEvent(new CustomEvent(CT_EVENTS.READY, { detail: publicApi }));
+    } catch {
+        // ignore event dispatch errors
+    }
 
     const cleanupAll = () => {
         if (unloaded) return;

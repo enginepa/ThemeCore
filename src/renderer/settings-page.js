@@ -10,7 +10,8 @@ const logger = log(PLUGIN_ID);
 export function isThemePluginInfo(plugin) {
     if (!plugin || plugin.name === PLUGIN_ID) return false;
     const deps = Array.isArray(plugin.dependencies) ? plugin.dependencies : [];
-    if (deps.some((d) => d && d.name === PLUGIN_ID)) {
+    // 仅识别硬依赖 ThemeCore 的主题插件，排除 optionalDependencies（如功能扩展插件可选联动）
+    if (deps.some((d) => d && d.name === PLUGIN_ID && !d.optional)) {
         return true;
     }
     return typeof plugin.name === 'string' && plugin.name.startsWith('QQ_');

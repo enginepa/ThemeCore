@@ -74,6 +74,9 @@ export function createSemanticTagger() {
     let bodyThemeObserver = null;
     /** @type {MutationObserver | null} */
     let navAttrObserver = null;
+    /** @type {WeakSet<Element>} */
+    const observedNavContainers = new WeakSet();
+    let shellTaggingStarted = false;
 
     const emitChange = () => {
         const snap = { windowKind: currentWindowKind, theme: currentTheme };
@@ -104,7 +107,10 @@ export function createSemanticTagger() {
                 : resolveNativeDocumentTheme(document);
         const changed = next !== currentTheme;
         currentTheme = next;
-        document.documentElement?.setAttribute(CT_ATTRS.THEME, next);
+        const root = document.documentElement;
+        if (root && root.getAttribute(CT_ATTRS.THEME) !== next) {
+            root.setAttribute(CT_ATTRS.THEME, next);
+        }
         if (changed) emitChange();
     };
 
@@ -113,7 +119,10 @@ export function createSemanticTagger() {
         const next = resolveSemanticWindowKind(pageInfo, document);
         const changed = next !== currentWindowKind;
         currentWindowKind = next;
-        document.documentElement?.setAttribute(CT_ATTRS.WINDOW, next);
+        const root = document.documentElement;
+        if (root && root.getAttribute(CT_ATTRS.WINDOW) !== next) {
+            root.setAttribute(CT_ATTRS.WINDOW, next);
+        }
         if (changed) emitChange();
     };
 
@@ -132,7 +141,8 @@ export function createSemanticTagger() {
     };
 
     const startShellTagging = () => {
-        if (disposed) return;
+        if (disposed || shellTaggingStarted) return;
+        shellTaggingStarted = true;
         document.documentElement?.setAttribute(CT_ATTRS.ROOT_READY, '1');
         syncDocumentTheme();
 
@@ -196,18 +206,23 @@ export function createSemanticTagger() {
         );
         cleanups.push(stopIcons);
 
-        // 导航栏激活态聚合（只观测侧栏与设置栏容器的 class/aria 属性变化）
+        // 导航栏激活态聚合（支持同窗与动态重建的多个侧栏/设置栏容器）
         const attachNavObserver = (container) => {
             syncNavActiveStates();
-            if (navAttrObserver) return;
-            navAttrObserver = new MutationObserver(() => {
-                syncNavActiveStates();
-            });
-            navAttrObserver.observe(container, {
-                subtree: true,
-                attributes: true,
-                attributeFilter: ['class', 'aria-selected', 'data-active'],
-            });
+            if (!container) return;
+            if (!navAttrObserver) {
+                navAttrObserver = new MutationObserver(() => {
+                    syncNavActiveStates();
+                });
+            }
+            if (!observedNavContainers.has(container)) {
+                observedNavContainers.add(container);
+                navAttrObserver.observe(container, {
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ['class', 'aria-selected', 'data-active'],
+                });
+            }
         };
 
         const stopNavContainer = dom.observe(
@@ -230,7 +245,11 @@ export function createSemanticTagger() {
             startShellTagging();
         },
         updateWindow(pageInfo) {
+            if (disposed) return;
             syncWindowKind(pageInfo);
+            if (currentWindowKind !== 'excluded' && !shellTaggingStarted) {
+                startShellTagging();
+            }
         },
         setThemeOverride(mode) {
             themeOverride = mode === 'dark' || mode === 'light' ? mode : null;

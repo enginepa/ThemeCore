@@ -43,12 +43,12 @@ export function createGuildWebviewStylist() {
             }
         }
 
-        if (disposed || seq !== state.seq || !currentCss) return;
+        if (disposed || seq !== state.seq || tracked.get(webview) !== state || !currentCss) return;
 
         try {
             const targetCss = currentCss;
             const nextKey = await webview.insertCSS(targetCss);
-            if (disposed || seq !== state.seq) {
+            if (disposed || seq !== state.seq || tracked.get(webview) !== state) {
                 if (nextKey && typeof webview.removeInsertedCSS === 'function') {
                     void webview.removeInsertedCSS(nextKey).catch(() => {});
                 }
@@ -64,6 +64,7 @@ export function createGuildWebviewStylist() {
     const detachWebview = (webview) => {
         const state = tracked.get(webview);
         if (!state) return;
+        state.seq += 1;
         tracked.delete(webview);
         webview.removeEventListener('dom-ready', state.onReload);
         webview.removeEventListener('did-navigate', state.onReload);

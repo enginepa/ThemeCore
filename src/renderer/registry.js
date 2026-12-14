@@ -4,7 +4,7 @@
 
 import { bridge, dom, log, page } from 'clover:renderer';
 import { CT_EVENTS, PLUGIN_ID } from '../shared/constants.js';
-import { isExcludedRendererUrl } from '../shared/window-rules.js';
+import { isExcludedRendererUrl, resolveSemanticWindowKind } from '../shared/window-rules.js';
 import { createGuildWebviewStylist } from './guild-bridge.js';
 
 const logger = log(PLUGIN_ID);
@@ -21,6 +21,8 @@ export function createThemeRegistry(tagger) {
 
     /** @type {Map<string, { id: string, enabled: boolean, dispose: () => void }>} */
     const activeThemes = new Map();
+    let lastBroadcastActiveId = null;
+    let lastBroadcastKey = '';
 
     const syncActiveThemeRoot = () => {
         let activeId = null;
@@ -30,17 +32,25 @@ export function createThemeRegistry(tagger) {
             }
         }
         tagger.setActiveThemeAttr(activeId);
+        const state = tagger.getState();
+        const nextKey = activeId ? `${activeId}|${state.windowKind}|${state.theme}` : '';
         try {
             if (activeId) {
-                window.dispatchEvent(
-                    new CustomEvent(CT_EVENTS.CHANGED, {
-                        detail: {
-                            activeTheme: activeId,
-                            ...tagger.getState(),
-                        },
-                    }),
-                );
-            } else {
+                if (nextKey !== lastBroadcastKey) {
+                    lastBroadcastActiveId = activeId;
+                    lastBroadcastKey = nextKey;
+                    window.dispatchEvent(
+                        new CustomEvent(CT_EVENTS.CHANGED, {
+                            detail: {
+                                activeTheme: activeId,
+                                ...state,
+                            },
+                        }),
+                    );
+                }
+            } else if (lastBroadcastActiveId !== null) {
+                lastBroadcastActiveId = null;
+                lastBroadcastKey = '';
                 window.dispatchEvent(new CustomEvent(CT_EVENTS.DISPOSED));
             }
         } catch {
@@ -246,8 +256,9 @@ export function createThemeRegistry(tagger) {
                     return;
                 }
 
-                currentWindowKind = info?.kind || 'other';
+                currentWindowKind = resolveSemanticWindowKind(info, document);
                 supportsGuild = currentWindowKind === 'main' || currentWindowKind === 'guild';
+                let lastTaggerState = tagger.getState();
 
                 const initialCfg = await spec.configStore.load();
                 if (themeUnloaded || disposed) return;
@@ -263,11 +274,24 @@ export function createThemeRegistry(tagger) {
                 }
 
                 applyAll(initialCfg);
+                lastTaggerState = tagger.getState();
                 stopSubscribe = spec.configStore.subscribe(applyAll);
 
-                stopTaggerWatch = tagger.subscribe(() => {
+                stopTaggerWatch = tagger.subscribe((nextState) => {
                     if (themeUnloaded || disposed) return;
-                    syncGuild(spec.configStore.get());
+                    const themeChanged = nextState.theme !== lastTaggerState.theme;
+                    const kindChanged = nextState.windowKind !== lastTaggerState.windowKind;
+                    lastTaggerState = { ...nextState };
+                    if (kindChanged && nextState.windowKind !== currentWindowKind) {
+                        currentWindowKind = nextState.windowKind;
+                        supportsGuild = currentWindowKind === 'main' || currentWindowKind === 'guild';
+                    }
+                    if (themeChanged || kindChanged) {
+                        applyAll(spec.configStore.get());
+                        if (record.enabled) {
+                            syncActiveThemeRoot();
+                        }
+                    }
                 });
 
                 stopRouteWatch = page.onRouteChange(
@@ -277,7 +301,7 @@ export function createThemeRegistry(tagger) {
                             return;
                         }
                         const prevKind = currentWindowKind;
-                        const nextKind = nextInfo?.kind || currentWindowKind;
+                        const nextKind = resolveSemanticWindowKind(nextInfo, document);
                         const nextSupportsGuild = nextKind === 'main' || nextKind === 'guild';
                         const guildChanged = nextSupportsGuild !== supportsGuild;
                         currentWindowKind = nextKind;
@@ -286,6 +310,9 @@ export function createThemeRegistry(tagger) {
                         const cfg = spec.configStore.get();
                         if (nextKind !== prevKind) {
                             applyAll(cfg);
+                            if (record.enabled) {
+                                syncActiveThemeRoot();
+                            }
                         } else if (guildChanged) {
                             syncGuild(cfg);
                         }

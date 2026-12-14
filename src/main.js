@@ -101,6 +101,8 @@ export default definePlugin({
 
         /** @type {Map<number, () => void>} */
         const windowCleanups = new Map();
+        /** @type {Map<number, string>} */
+        const windowBoundPrefixes = new Map();
         /** @type {Set<number>} */
         const materialAppliedWins = new Set();
         /** @type {Map<number, string>} */
@@ -167,6 +169,7 @@ export default definePlugin({
             if (!bw || bw.isDestroyed()) return;
 
             const pol = getEffectivePolicy();
+            windowBoundPrefixes.set(win.id, pol.compatAttrPrefix);
             syncFocusAttrs(bw, bw.isFocused(), pol.compatAttrPrefix);
             if (windowCleanups.has(win.id)) return;
 
@@ -176,6 +179,8 @@ export default definePlugin({
             bw.on('blur', onBlur);
 
             const cleanup = () => {
+                const boundPrefix = windowBoundPrefixes.get(win.id) || '';
+                windowBoundPrefixes.delete(win.id);
                 windowCleanups.delete(win.id);
                 lastWindowTarget.delete(win.id);
                 materialAppliedWins.delete(win.id);
@@ -184,8 +189,9 @@ export default definePlugin({
                     bw.off('focus', onFocus);
                     bw.off('blur', onBlur);
                     bw.off('closed', cleanup);
-                    clearFocusAttrs(bw, activeCompatPrefix);
-                    syncMaterialAttrs(bw, 'none', activeCompatPrefix);
+                    const prefixToClear = boundPrefix || activeCompatPrefix;
+                    clearFocusAttrs(bw, prefixToClear);
+                    syncMaterialAttrs(bw, 'none', prefixToClear);
                 }
             };
             bw.once('closed', cleanup);
@@ -369,6 +375,7 @@ export default definePlugin({
                 }
                 materialAppliedWins.clear();
                 lastWindowTarget.clear();
+                windowBoundPrefixes.clear();
                 refreshMaterialCount();
             }
             ctx.logger.info('ThemeCore main process unloaded cleanly');

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { registerHooks } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +16,7 @@ import {
     CT_EVENTS,
     PLAIN_BUBBLE_EXCLUSIONS,
     PLUGIN_ID,
+    PLUGIN_META,
     SEMANTIC_WINDOW_KINDS,
     WINDOW_KIND_PRESETS,
     WINDOW_SELECTORS,
@@ -119,6 +121,30 @@ test('window rules exclude utility/screenshot/blank windows and classify semanti
     assert.equal(
         shouldApplyMaterialToWindow({
             kind: 'other',
+            url: 'app://./renderer/index.html#/blank',
+            browserWindow: { isDestroyed: () => false, webContents: { getURL: () => 'app://./renderer/index.html#/record' } },
+        }),
+        true,
+    );
+    assert.equal(
+        shouldApplyMaterialToWindow({
+            kind: 'other',
+            url: 'app://./renderer/index.html#/blank',
+            browserWindow: { isDestroyed: () => false, webContents: { getURL: () => 'app://./renderer/index.html#/profile' } },
+        }),
+        true,
+    );
+    assert.equal(
+        shouldApplyMaterialToWindow({
+            kind: 'other',
+            url: 'app://./renderer/index.html#/blank',
+            browserWindow: { isDestroyed: () => false, webContents: { getURL: () => 'app://./renderer/index.html#/tray-menu' } },
+        }),
+        false,
+    );
+    assert.equal(
+        shouldApplyMaterialToWindow({
+            kind: 'other',
             url: 'app://./renderer/screenshot.html',
             browserWindow: { isDestroyed: () => false, webContents: { getURL: () => 'app://./renderer/screenshot.html' } },
         }),
@@ -142,10 +168,100 @@ test('base fixes CSS and hub settings CSS are valid and scoped cleanly', () => {
     assert.ok(hubCss.includes('.ct-hub-page'));
 });
 
-test('shared constants expose expected contract fields', () => {
+test('shared constants expose expected contract fields and match manifest version', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'clover.json'), 'utf8'));
+    assert.equal(PLUGIN_META.version, manifest.version);
     assert.equal(API_VERSION, '1.0');
     assert.equal(CT_EVENTS.CHANGED, 'clover:theme:changed');
     assert.equal(CT_EVENTS.DISPOSED, 'clover:theme:disposed');
     assert.ok(PLAIN_BUBBLE_EXCLUSIONS.includes(':not(.container--personalization)'));
     assert.ok(WINDOW_KIND_PRESETS.CHAT.includes('other'));
+    assert.ok(WINDOW_KIND_PRESETS.ALL.includes(SEMANTIC_WINDOW_KINDS.FORWARD));
+    assert.ok(WINDOW_KIND_PRESETS.ALL.includes(SEMANTIC_WINDOW_KINDS.CONTACT_MGMT));
+    assert.ok(WINDOW_KIND_PRESETS.FORWARD.includes(SEMANTIC_WINDOW_KINDS.FORWARD));
+    assert.ok(WINDOW_KIND_PRESETS.TRAY_POPUPS.includes(SEMANTIC_WINDOW_KINDS.TRAY_MENU));
+    assert.ok(WINDOW_KIND_PRESETS.TRAY_POPUPS.includes(SEMANTIC_WINDOW_KINDS.TRAY_NOTIFICATION));
+});
+
+test('isThemePluginInfo excludes optionalDependencies plugins and guild bridge cleans mid-flight detach', async () => {
+    const stubHook = registerHooks({
+        resolve(specifier, context, nextResolve) {
+            if (specifier === 'clover:renderer') {
+                return { shortCircuit: true, url: 'clover-stub://renderer' };
+            }
+            return nextResolve(specifier, context);
+        },
+        load(url, context, nextLoad) {
+            if (url === 'clover-stub://renderer') {
+                return {
+                    shortCircuit: true,
+                    format: 'module',
+                    source: `
+                        globalThis.__tcStubState ??= { observeCbs: [] };
+                        export const bridge = { plugin: () => ({ call: async () => ({}) }) };
+                        export const dom = {
+                            injectStyle: () => { const h = () => {}; h.update = () => {}; return h; },
+                            observe: (sel, cb) => {
+                                globalThis.__tcStubState.observeCbs.push({ sel, cb });
+                                return () => {};
+                            },
+                        };
+                        export const log = () => ({ info() {}, warn() {}, error() {} });
+                        export const page = {
+                            whenReady: async () => ({ kind: 'other', url: 'app://./renderer/index.html#/forward', route: '/forward' }),
+                            onRouteChange: () => () => {},
+                        };
+                        export const runtime = {};
+                        export const ui = { components: {}, registerSettingsPage: () => () => {} };
+                    `,
+                };
+            }
+            return nextLoad(url, context);
+        },
+    });
+
+    try {
+        const { isThemePluginInfo } = await import('../src/renderer/settings-page.js');
+        assert.equal(
+            isThemePluginInfo({
+                name: 'ChatFolders',
+                dependencies: [{ name: 'ThemeCore', optional: true }],
+            }),
+            false,
+        );
+        assert.equal(
+            isThemePluginInfo({
+                name: 'CustomTheme',
+                dependencies: [{ name: 'ThemeCore', optional: false }],
+            }),
+            true,
+        );
+        assert.equal(isThemePluginInfo({ name: 'QQ_Telegram', dependencies: [] }), true);
+        assert.equal(isThemePluginInfo({ name: 'ThemeCore', dependencies: [] }), false);
+
+        const { createGuildWebviewStylist } = await import('../src/renderer/guild-bridge.js');
+        const stylist = createGuildWebviewStylist();
+        stylist.update('body { color: red; }');
+        const guildObs = globalThis.__tcStubState.observeCbs.find((x) => x.sel.includes('webview'));
+        assert.ok(guildObs);
+
+        const removed = [];
+        let resolveInsert;
+        const fakeWebview = {
+            getWebContentsId: () => 42,
+            insertCSS: () => new Promise((res) => { resolveInsert = res; }),
+            removeInsertedCSS: async (key) => { removed.push(key); },
+            addEventListener() {},
+            removeEventListener() {},
+        };
+        const detach = guildObs.cb(fakeWebview);
+        detach();
+        resolveInsert('leaked-key');
+        await new Promise((res) => setTimeout(res, 10));
+        assert.deepEqual(removed, ['leaked-key']);
+        stylist.dispose();
+    } finally {
+        stubHook.deregister();
+        delete globalThis.__tcStubState;
+    }
 });

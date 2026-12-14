@@ -75,8 +75,12 @@ export function shouldApplyMaterialToWindow(win) {
             lower.includes('#/main') ||
             lower.includes('#/chat') ||
             lower.includes('#/setting') ||
+            lower.includes('#/record') ||
             lower.includes('#/forward') ||
-            lower.includes('#/contact')
+            lower.includes('#/contact') ||
+            lower.includes('#/profile') ||
+            lower.includes('#/login') ||
+            lower.includes('#/guild')
         );
     }
     return MATERIAL_WINDOW_KINDS.has(win.kind);

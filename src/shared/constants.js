@@ -34,10 +34,39 @@ export const CT_EVENTS = Object.freeze({
     DISPOSED: 'clover:theme:disposed',
 });
 
+export const SEMANTIC_WINDOW_KINDS = Object.freeze({
+    MAIN: 'main',
+    CHAT: 'chat',
+    SETTING: 'setting',
+    RECORD: 'record',
+    FORWARD: 'forward',
+    CONTACT_MGMT: 'contact-mgmt',
+    PROFILE: 'profile',
+    LOGIN: 'login',
+    GUILD: 'guild',
+    TRAY_MENU: 'tray-menu',
+    TRAY_NOTIFICATION: 'tray-notification',
+    OTHER: 'other',
+    EXCLUDED: 'excluded',
+});
+
+export const WINDOW_SELECTORS = Object.freeze({
+    MAIN: 'html[data-ct-window="main"]',
+    CHAT: 'html[data-ct-window="chat"]',
+    SETTING: 'html[data-ct-window="setting"]',
+    RECORD: 'html[data-ct-window="record"]',
+    FORWARD: 'html[data-ct-window="forward"]',
+    CONTACT_MGMT: 'html[data-ct-window="contact-mgmt"]',
+    TRAY_MENU: 'html[data-ct-window="tray-menu"]',
+    TRAY_NOTIFICATION: 'html[data-ct-window="tray-notification"]',
+});
+
 export const WINDOW_KIND_PRESETS = Object.freeze({
     ALL: Object.freeze(['main', 'chat', 'setting', 'record', 'profile', 'login', 'guild', 'other']),
     MAIN_SHELL: Object.freeze(['main', 'chat']),
     CHAT: Object.freeze(['main', 'chat', 'record', 'other']),
+    FORWARD: Object.freeze(['record', 'other']),
+    TRAY_POPUPS: Object.freeze(['other']),
     PROFILE_CONTACTS: Object.freeze(['main', 'chat', 'profile', 'other']),
     MEDIA_DIALOGS: Object.freeze(['main', 'chat', 'record', 'profile', 'setting', 'other']),
     ICONS: Object.freeze(['main', 'chat', 'record', 'setting', 'other']),

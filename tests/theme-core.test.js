@@ -15,7 +15,9 @@ import {
     CT_EVENTS,
     PLAIN_BUBBLE_EXCLUSIONS,
     PLUGIN_ID,
+    SEMANTIC_WINDOW_KINDS,
     WINDOW_KIND_PRESETS,
+    WINDOW_SELECTORS,
 } from '../src/shared/constants.js';
 import {
     isExcludedRendererUrl,
@@ -75,11 +77,23 @@ test('window rules exclude utility/screenshot/blank windows and classify semanti
     assert.equal(isExcludedRendererUrl('app://./renderer/hiddenWindow.html'), true);
     assert.equal(isExcludedRendererUrl('app://./renderer/index.html#/imageViewer'), true);
     assert.equal(isExcludedRendererUrl('app://./renderer/index.html#/main/message'), false);
+    assert.equal(isExcludedRendererUrl('app://./renderer/index.html#/tray-menu'), false);
+    assert.equal(isExcludedRendererUrl('app://./renderer/index.html#/tray-notification'), false);
     assert.equal(isMaterialExcludedUrl('app://./renderer/index.html#/blank'), true);
+    assert.equal(isMaterialExcludedUrl('app://./renderer/index.html#/tray-menu'), true);
+    assert.equal(isMaterialExcludedUrl('app://./renderer/index.html#/tray-notification'), true);
 
     assert.equal(
         resolveSemanticWindowKind({ kind: 'other', url: 'app://./renderer/index.html#/forward/123' }),
         'forward',
+    );
+    assert.equal(
+        resolveSemanticWindowKind({ kind: 'other', url: 'app://./renderer/index.html#/tray-menu' }),
+        'tray-menu',
+    );
+    assert.equal(
+        resolveSemanticWindowKind({ kind: 'other', url: 'app://./renderer/index.html#/tray-notification' }),
+        'tray-notification',
     );
     assert.equal(
         resolveSemanticWindowKind({ kind: 'other', url: 'app://./renderer/screenshot.html' }),

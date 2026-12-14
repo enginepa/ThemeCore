@@ -7,6 +7,8 @@ export const MATERIAL_WINDOW_KINDS = new Set([
     'chat',
     'setting',
     'record',
+    'forward',
+    'contact-mgmt',
     'profile',
     'login',
     'guild',
@@ -19,7 +21,6 @@ export const EXCLUDED_URL_PATTERNS = Object.freeze([
     'imageviewer',
     'mediaviewer',
     'videoplayer',
-    '/tray',
 ]);
 
 export const MATERIAL_EXCLUDED_URL_PATTERNS = Object.freeze([
@@ -45,6 +46,12 @@ export function resolveSemanticWindowKind(info, doc) {
     const winName = String(doc?.body?.getAttribute?.('window-name') || '').toLowerCase();
     if (winName === 'forwardmsgwindow' || url.includes('#/forward')) {
         return 'forward';
+    }
+    if (url.includes('#/tray-menu')) {
+        return 'tray-menu';
+    }
+    if (url.includes('#/tray-notification')) {
+        return 'tray-notification';
     }
     if (url.includes('#/contact') || doc?.querySelector?.('.contact-management')) {
         return 'contact-mgmt';

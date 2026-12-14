@@ -12,7 +12,9 @@ import {
     PLAIN_BUBBLE_EXCLUSIONS_NO_PERSONALIZATION,
     PLUGIN_ID,
     PLUGIN_META,
+    SEMANTIC_WINDOW_KINDS,
     WINDOW_KIND_PRESETS,
+    WINDOW_SELECTORS,
 } from './shared/constants.js';
 import {
     EXCLUDED_URL_PATTERNS,
@@ -57,6 +59,8 @@ export default function onLoad() {
         events: CT_EVENTS,
         selectors: Object.freeze({
             WINDOW_KIND_PRESETS,
+            SEMANTIC_WINDOW_KINDS,
+            WINDOW_SELECTORS,
             EXCLUDED_URL_PATTERNS,
             PLAIN_BUBBLE_EXCLUSIONS,
             PLAIN_BUBBLE_EXCLUSIONS_NO_PERSONALIZATION,

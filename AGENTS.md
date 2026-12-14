@@ -10,7 +10,7 @@
 本插件通过 `apiVersion: "1.0"` 向所有下游主题插件提供以下稳定接口与语义约束：
 - **生命周期与配置**：`registerTheme`、`createConfigStore`、`createGuildWebviewStylist`、`getActiveThemeId`、`listRegisteredThemes`
 - **窗口与 DWM 材质托管**：`setMaterialPolicy`、`clearMaterialPolicy`、`getMaterialState`、`isExcludedRendererUrl`、`resolveNativeDocumentTheme`
-- **语义标注与选择器常量**：`attrs`（`CT_ATTRS`：`data-ct-*`）、`events`（`CT_EVENTS`：`clover:theme:changed` / `clover:theme:disposed`）、`selectors`（`WINDOW_KIND_PRESETS`、`EXCLUDED_URL_PATTERNS`、`PLAIN_BUBBLE_EXCLUSIONS`、`PLAIN_BUBBLE_EXCLUSIONS_NO_PERSONALIZATION`）、`getState`
+- **语义标注与选择器常量**：`attrs`（`CT_ATTRS`：`data-ct-*`）、`events`（`CT_EVENTS`：`clover:theme:changed` / `clover:theme:disposed`）、`selectors`（`WINDOW_KIND_PRESETS`、`SEMANTIC_WINDOW_KINDS`、`WINDOW_SELECTORS`、`EXCLUDED_URL_PATTERNS`、`PLAIN_BUBBLE_EXCLUSIONS`、`PLAIN_BUBBLE_EXCLUSIONS_NO_PERSONALIZATION`）、`getState`
 - **公共结构性样式**：`base-fixes.js` 注入的跨主题结构避坑样式与主题中心设置页样式。
 
 ## 3. 前置变更与下游联动规范（强制）

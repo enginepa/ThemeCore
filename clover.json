@@ -1,0 +1,15 @@
+{
+  "name": "ThemeCore",
+  "type": "js",
+  "format": "esm",
+  "version": "1.0.0",
+  "author": "Engine",
+  "description": "QQNT 主题运行期前置底座与主题切换中心：统一处理窗口排除与 DWM 材质托管、QQNT 壳层语义标注（data-ct-*）、结构性避坑样式、频道 WebView 样式桥、跨窗口配置同步与多主题一键互斥热切换。",
+  "entry": "src/main.js",
+  "rendererEntry": "src/renderer.js",
+  "extraInfo": {
+    "license": "MIT",
+    "role": "theme-runtime-base",
+    "apiVersion": "1.0"
+  }
+}

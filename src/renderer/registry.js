@@ -116,7 +116,6 @@ export function createThemeRegistry(tagger) {
         for (const slot of spec.styles || []) {
             const initialCss = typeof slot.staticCss === 'string' ? slot.staticCss : '';
             const opts = { id: slot.id };
-            if (slot.kinds) opts.kinds = slot.kinds;
             const handle = dom.injectStyle(initialCss, opts);
             styleHandles.push({ slot, handle });
         }
@@ -172,8 +171,12 @@ export function createThemeRegistry(tagger) {
 
             const runtimeCtx = buildRuntimeCtx();
             for (const { slot, handle } of styleHandles) {
+                const matchesKind =
+                    !Array.isArray(slot.kinds) || slot.kinds.includes(currentWindowKind);
                 if (typeof slot.build === 'function') {
-                    handle.update(slot.build(cfg, runtimeCtx));
+                    handle.update(matchesKind ? slot.build(cfg, runtimeCtx) : '');
+                } else if (typeof slot.staticCss === 'string') {
+                    handle.update(matchesKind && cfg?.enabled ? slot.staticCss : '');
                 }
             }
 
@@ -273,6 +276,7 @@ export function createThemeRegistry(tagger) {
                             cleanupTheme();
                             return;
                         }
+                        const prevKind = currentWindowKind;
                         const nextKind = nextInfo?.kind || currentWindowKind;
                         const nextSupportsGuild = nextKind === 'main' || nextKind === 'guild';
                         const guildChanged = nextSupportsGuild !== supportsGuild;
@@ -280,7 +284,9 @@ export function createThemeRegistry(tagger) {
                         supportsGuild = nextSupportsGuild;
 
                         const cfg = spec.configStore.get();
-                        if (guildChanged) {
+                        if (nextKind !== prevKind) {
+                            applyAll(cfg);
+                        } else if (guildChanged) {
                             syncGuild(cfg);
                         }
                         try {

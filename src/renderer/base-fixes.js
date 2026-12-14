@@ -66,6 +66,24 @@ ${scope} body .sys-notify-card .list-item__content:active {
     background-color: transparent !important;
     box-shadow: none !important;
 }
+
+/* 7. 设置页宿主容器在窄窗口下自适应收缩，避免 .setting-main__content 固定 1000px 导致右侧裁切 */
+${scope} body .setting-main .clovernt-host-wrapper,
+${scope} body .setting-main .clovernt-host-wrapper > .setting-main__content,
+${scope} body .setting-main .clovernt-host-wrapper .clovernt-scroll-view,
+${scope} body .setting-main .clovernt-host-wrapper .clovernt-panel {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+${scope} body .setting-main .clovernt-host-wrapper > .setting-main__content {
+    flex: 0 1 1000px !important;
+}
+
+${scope} body .setting-main .clovernt-panel .clovernt-row__main {
+    min-width: 0 !important;
+}
 `;
 }
 
@@ -78,6 +96,9 @@ export function buildThemeHubSettingsCss() {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .ct-hub-hero {
@@ -134,9 +155,10 @@ export function buildThemeHubSettingsCss() {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    flex-shrink: 0;
 }
 
-.ct-hub-btn {
+:where(.ct-hub-btn) {
     padding: 5px 12px;
     border-radius: 6px;
     border: 1px solid var(--border_standard, rgba(127, 127, 127, 0.25));
@@ -147,22 +169,22 @@ export function buildThemeHubSettingsCss() {
     transition: opacity 0.12s ease, background-color 0.12s ease;
 }
 
-.ct-hub-btn:hover:not(:disabled) {
+:where(.ct-hub-btn:hover:not(:disabled)) {
     background: var(--overlay_hover, rgba(127, 127, 127, 0.12));
 }
 
-.ct-hub-btn--primary {
+:where(.ct-hub-btn--primary) {
     background: var(--brand_standard, #0099ff);
     border-color: var(--brand_standard, #0099ff);
     color: #ffffff;
 }
 
-.ct-hub-btn--primary:hover:not(:disabled) {
+:where(.ct-hub-btn--primary:hover:not(:disabled)) {
     opacity: 0.9;
     background: var(--brand_standard, #0099ff);
 }
 
-.ct-hub-btn:disabled {
+:where(.ct-hub-btn:disabled) {
     opacity: 0.5;
     cursor: not-allowed;
 }

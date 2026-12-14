@@ -19,8 +19,14 @@ export function isThemePluginInfo(plugin) {
 function createHubButton(text, variant, onClick, disabled = false) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = variant ? `ct-hub-btn ct-hub-btn--${variant}` : 'ct-hub-btn';
-    btn.textContent = text;
+    const qVariant = variant === 'primary' ? 'q-button--primary' : 'q-button--secondary';
+    btn.className = variant
+        ? `q-button ${qVariant} ct-hub-btn ct-hub-btn--${variant}`
+        : `q-button ${qVariant} ct-hub-btn`;
+    const slot = document.createElement('span');
+    slot.className = 'q-button__slot-warp';
+    slot.textContent = text;
+    btn.append(slot);
     btn.disabled = disabled;
     btn.addEventListener('click', onClick);
     return btn;

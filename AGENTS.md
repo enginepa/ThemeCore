@@ -28,4 +28,4 @@
 ## 4. 校验与部署
 - **语法与清单校验**：对 `src/**/*.js` 全量执行 `node --check`，并校验 `clover.json` 合法性。
 - **自动化测试**：执行 `node --test D:\Project\CloverNT\ThemeCore\tests\theme-core.test.js`，必须全部通过。
-- **本地部署与热重载**：同步纯净运行时文件至 `D:\AppSuite\CloverLoader-Desktop-windows-x64\plugins\ThemeCore\`（排除 `.git/`、`tests/`、`package.json` 及临时文件），保持 `QQ.exe` 进程原状，通过热重载或 CDP 验证下游主题联动正常。
+- **本地部署与热重载**：同步纯净运行时文件至 `D:\AppSuite\CloverNT\Desktop\plugins\ThemeCore\`（排除 `.git/`、`tests/`、`package.json` 及临时文件），保持 `QQ.exe` 进程原状，通过热重载或 CDP 验证下游主题联动正常。

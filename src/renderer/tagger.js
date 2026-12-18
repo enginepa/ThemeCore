@@ -6,6 +6,8 @@ import { dom } from 'clover:renderer';
 import {
     CT_ATTRS,
     FUNCBAR_ICON_ID_MAP,
+    NATIVE_SETTING_NAV_MAP,
+    NATIVE_SETTING_SECTION_MAP,
     SHELL_ICON_HREF_MAP,
 } from '../shared/constants.js';
 import { resolveSemanticWindowKind } from '../shared/window-rules.js';
@@ -235,6 +237,51 @@ export function createSemanticTagger() {
             },
         );
         cleanups.push(stopNavContainer);
+
+        // 设置窗口原生导航项与分节语义标注（供子主题声明式屏蔽无效/冲突项）
+        const stopSettingNavs = dom.observe('.setting-tab .nav-bar .nav-item', (navEl) => {
+            const label = navEl.textContent?.trim() || '';
+            const key = NATIVE_SETTING_NAV_MAP[label];
+            if (key) {
+                setTrackedAttr(navEl, CT_ATTRS.SETTING_NAV, key);
+            }
+            return () => {
+                navEl.removeAttribute(CT_ATTRS.SETTING_NAV);
+                taggedNodes.delete(navEl);
+            };
+        });
+        cleanups.push(stopSettingNavs);
+
+        const stopSettingSections = dom.observe('.setting-main .setting-item-title', (titleEl) => {
+            const label = titleEl.textContent?.trim() || '';
+            const key = NATIVE_SETTING_SECTION_MAP[label];
+            const taggedSiblings = [];
+            if (key) {
+                setTrackedAttr(titleEl, CT_ATTRS.SETTING_SECTION, key);
+                const nextEl = titleEl.nextElementSibling;
+                if (nextEl && !nextEl.classList.contains('setting-item-title')) {
+                    const effectiveKey =
+                        key === 'other' && nextEl.textContent?.includes('透明效果')
+                            ? 'transparency'
+                            : key;
+                    setTrackedAttr(nextEl, CT_ATTRS.SETTING_SECTION, effectiveKey);
+                    taggedSiblings.push(nextEl);
+                    if (effectiveKey === 'transparency') {
+                        // 若「其他」分组仅含透明效果一项，同步标注标题便于整组隐藏
+                        setTrackedAttr(titleEl, CT_ATTRS.SETTING_SECTION, 'transparency');
+                    }
+                }
+            }
+            return () => {
+                titleEl.removeAttribute(CT_ATTRS.SETTING_SECTION);
+                taggedNodes.delete(titleEl);
+                for (const s of taggedSiblings) {
+                    s.removeAttribute(CT_ATTRS.SETTING_SECTION);
+                    taggedNodes.delete(s);
+                }
+            };
+        });
+        cleanups.push(stopSettingSections);
     };
 
     return {
@@ -296,6 +343,8 @@ export function createSemanticTagger() {
                     el.removeAttribute(CT_ATTRS.DIALOG);
                     el.removeAttribute(CT_ATTRS.ICON);
                     el.removeAttribute(CT_ATTRS.ICON_MODE);
+                    el.removeAttribute(CT_ATTRS.SETTING_NAV);
+                    el.removeAttribute(CT_ATTRS.SETTING_SECTION);
                 } catch {
                     // ignore
                 }
@@ -305,7 +354,7 @@ export function createSemanticTagger() {
             }
             taggedNodes.clear();
             const leftovers = document.querySelectorAll(
-                `[${CT_ATTRS.SLOT}],[${CT_ATTRS.NAV_ACTIVE}],[${CT_ATTRS.DIALOG}],[${CT_ATTRS.ICON}],[${CT_ATTRS.ICON_MODE}]`,
+                `[${CT_ATTRS.SLOT}],[${CT_ATTRS.NAV_ACTIVE}],[${CT_ATTRS.DIALOG}],[${CT_ATTRS.ICON}],[${CT_ATTRS.ICON_MODE}],[${CT_ATTRS.SETTING_NAV}],[${CT_ATTRS.SETTING_SECTION}]`,
             );
             for (const el of leftovers) {
                 clearAttrs(el);

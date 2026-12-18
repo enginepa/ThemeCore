@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Engine - MIT License
  */
 
-import { dom, log, page } from 'clover:renderer';
+import { bridge, dom, log, page } from 'clover:renderer';
 import {
     API_VERSION,
     CT_ATTRS,
@@ -52,6 +52,8 @@ export default function onLoad() {
         kinds: WINDOW_KIND_PRESETS.SETTINGS,
     });
 
+    const coreBridge = bridge.plugin(PLUGIN_ID);
+
     const publicApi = Object.freeze({
         version: PLUGIN_META.version,
         apiVersion: API_VERSION,
@@ -76,6 +78,8 @@ export default function onLoad() {
         getActiveThemeId: registry.getActiveThemeId,
         listRegisteredThemes: registry.listRegisteredThemes,
         getState: tagger.getState,
+        pickLocalImage: (opts) => coreBridge.call('pickLocalImage', opts || {}),
+        readLocalImage: (filePath) => coreBridge.call('readLocalImage', filePath),
     });
 
     globalThis[GLOBAL_KEY] = publicApi;

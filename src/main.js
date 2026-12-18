@@ -2,6 +2,8 @@
  * Copyright (c) 2026 Engine - MIT License
  */
 
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { definePlugin } from '@clovernt/sdk';
 import { CT_ATTRS, PLUGIN_META } from './shared/constants.js';
 import {
@@ -12,6 +14,44 @@ import {
 
 const VALID_MATERIALS = new Set(['none', 'mica', 'tabbed', 'acrylic']);
 const VALID_THEME_MODES = new Set(['auto', 'dark', 'light']);
+const MAX_LOCAL_IMAGE_BYTES = 12 * 1024 * 1024;
+const IMAGE_MIME_MAP = Object.freeze({
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+});
+
+async function readLocalImageFile(filePath) {
+    if (typeof filePath !== 'string' || !filePath.trim()) {
+        return { ok: false, error: '无效的图片路径' };
+    }
+    const resolved = path.resolve(filePath.trim());
+    const ext = path.extname(resolved).toLowerCase();
+    const mimeType = IMAGE_MIME_MAP[ext];
+    if (!mimeType) {
+        return { ok: false, error: '仅支持 PNG / JPG / WebP / GIF 图片格式' };
+    }
+    try {
+        const stat = await fs.stat(resolved);
+        if (!stat.isFile()) {
+            return { ok: false, error: '目标不是有效文件' };
+        }
+        if (stat.size > MAX_LOCAL_IMAGE_BYTES) {
+            return { ok: false, error: '图片体积超过 12MB 上限' };
+        }
+        const buf = await fs.readFile(resolved);
+        return {
+            ok: true,
+            filePath: resolved,
+            mimeType,
+            dataUrl: `data:${mimeType};base64,${buf.toString('base64')}`,
+        };
+    } catch (err) {
+        return { ok: false, error: err?.message ?? String(err) };
+    }
+}
 
 function execSafe(wc, code) {
     if (!wc || wc.isDestroyed()) return;
@@ -335,6 +375,38 @@ export default definePlugin({
         ctx.bridge.handle(
             'getMaterialState',
             () => ({ ...materialState }),
+            { exposure: 'renderer' },
+        );
+
+        ctx.bridge.handle(
+            'pickLocalImage',
+            async (opts) => {
+                const dialog = ctx.electron?.dialog;
+                if (!dialog || typeof dialog.showOpenDialog !== 'function') {
+                    return { ok: false, canceled: true, error: '系统文件对话框不可用' };
+                }
+                try {
+                    const res = await dialog.showOpenDialog({
+                        title: typeof opts?.title === 'string' && opts.title ? opts.title : '选择背景图片',
+                        properties: ['openFile'],
+                        filters: [
+                            { name: '图片文件', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] },
+                        ],
+                    });
+                    if (res?.canceled || !Array.isArray(res?.filePaths) || !res.filePaths[0]) {
+                        return { ok: false, canceled: true };
+                    }
+                    return await readLocalImageFile(res.filePaths[0]);
+                } catch (err) {
+                    return { ok: false, canceled: false, error: err?.message ?? String(err) };
+                }
+            },
+            { exposure: 'renderer' },
+        );
+
+        ctx.bridge.handle(
+            'readLocalImage',
+            async (filePath) => readLocalImageFile(filePath),
             { exposure: 'renderer' },
         );
 

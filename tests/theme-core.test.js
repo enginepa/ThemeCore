@@ -171,7 +171,10 @@ test('base fixes CSS and hub settings CSS are valid and scoped cleanly', () => {
 test('shared constants expose expected contract fields and match manifest version', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'clover.json'), 'utf8'));
     assert.equal(PLUGIN_META.version, manifest.version);
-    assert.equal(API_VERSION, '1.0');
+    assert.equal(API_VERSION, '1.1');
+    assert.equal(CT_ATTRS.SETTING_NAV, 'data-ct-setting-nav');
+    assert.equal(CT_ATTRS.SETTING_SECTION, 'data-ct-setting-section');
+    assert.equal(CT_ATTRS.SIDEBAR_ENTRY, 'data-ct-sidebar-entry');
     assert.equal(CT_EVENTS.CHANGED, 'clover:theme:changed');
     assert.equal(CT_EVENTS.DISPOSED, 'clover:theme:disposed');
     assert.ok(PLAIN_BUBBLE_EXCLUSIONS.includes(':not(.container--personalization)'));

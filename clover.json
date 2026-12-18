@@ -2,15 +2,15 @@
   "name": "ThemeCore",
   "type": "js",
   "format": "esm",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Engine",
-  "description": "QQNT 主题运行期底座与主题切换中心，提供窗口过滤、壳层语义标注、基础布局修正、跨窗口配置同步与主题互斥切换。",
+  "description": "QQNT 主题运行期底座与主题切换中心，提供窗口过滤、壳层语义标注、基础布局修正、原生设置项屏蔽、本地壁纸桥接与主题互斥切换。",
   "entry": "src/main.js",
   "rendererEntry": "src/renderer.js",
   "extraInfo": {
     "license": "MIT",
     "repository": "https://github.com/enginepa/ThemeCore",
     "role": "theme-runtime-base",
-    "apiVersion": "1.0"
+    "apiVersion": "1.1"
   }
 }

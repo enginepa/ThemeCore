@@ -3,11 +3,27 @@
  */
 
 import { bridge, dom, log, page } from 'clover:renderer';
-import { CT_EVENTS, PLUGIN_ID } from '../shared/constants.js';
+import { CT_ATTRS, CT_EVENTS, PLUGIN_ID } from '../shared/constants.js';
 import { isExcludedRendererUrl, resolveSemanticWindowKind } from '../shared/window-rules.js';
 import { createGuildWebviewStylist } from './guild-bridge.js';
 
 const logger = log(PLUGIN_ID);
+
+function buildHideNativeSettingsCss(keys) {
+    if (!Array.isArray(keys) || keys.length === 0) return '';
+    const selectors = [];
+    for (const raw of keys) {
+        if (typeof raw !== 'string') continue;
+        const key = raw.trim();
+        if (!/^[a-z0-9-]+$/i.test(key)) continue;
+        selectors.push(
+            `html[${CT_ATTRS.WINDOW}="setting"] [${CT_ATTRS.SETTING_NAV}="${key}"]`,
+            `html[${CT_ATTRS.WINDOW}="setting"] [${CT_ATTRS.SETTING_SECTION}="${key}"]`,
+        );
+    }
+    if (selectors.length === 0) return '';
+    return `${selectors.join(',\n')} {\n    display: none !important;\n}\n`;
+}
 
 /**
  * 子主题注册中心：
@@ -121,6 +137,9 @@ export function createThemeRegistry(tagger) {
         let lastMaterialKey = '';
 
         const guildStylist = spec.guildCss ? createGuildWebviewStylist() : null;
+        const hideNativeHandle = spec.hideNativeSettings
+            ? dom.injectStyle('', { id: `clover-theme-core-hide-native-${themeId}` })
+            : null;
         const styleHandles = [];
 
         for (const slot of spec.styles || []) {
@@ -193,6 +212,15 @@ export function createThemeRegistry(tagger) {
             syncGuild(cfg);
             syncMaterial(cfg);
 
+            if (hideNativeHandle) {
+                const keys = isEnabled && currentWindowKind === 'setting'
+                    ? (typeof spec.hideNativeSettings === 'function'
+                        ? spec.hideNativeSettings(cfg, runtimeCtx)
+                        : spec.hideNativeSettings)
+                    : [];
+                hideNativeHandle.update(buildHideNativeSettingsCss(keys));
+            }
+
             try {
                 spec.onApply?.(cfg, runtimeCtx);
             } catch (err) {
@@ -232,6 +260,11 @@ export function createThemeRegistry(tagger) {
             }
 
             guildStylist?.dispose();
+            try {
+                hideNativeHandle?.();
+            } catch {
+                // ignore
+            }
 
             for (let i = styleHandles.length - 1; i >= 0; i -= 1) {
                 try {

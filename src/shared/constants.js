@@ -3,13 +3,13 @@
  */
 
 export const PLUGIN_ID = 'ThemeCore';
-export const API_VERSION = '1.0';
+export const API_VERSION = '1.1';
 export const GLOBAL_KEY = '__cloverThemeCore';
 
 export const PLUGIN_META = Object.freeze({
     id: PLUGIN_ID,
     name: 'ThemeCore',
-    version: '1.0.1',
+    version: '1.1.0',
     apiVersion: API_VERSION,
     author: 'Engine',
     license: 'MIT',
@@ -28,6 +28,44 @@ export const CT_ATTRS = Object.freeze({
     DIALOG: 'data-ct-dialog',
     ICON: 'data-ct-icon',
     ICON_MODE: 'data-ct-icon-mode',
+    SETTING_NAV: 'data-ct-setting-nav',
+    SETTING_SECTION: 'data-ct-setting-section',
+    SIDEBAR_ENTRY: 'data-ct-sidebar-entry',
+    SIDEBAR_ACTIVE: 'data-ct-active',
+});
+
+/**
+ * QQNT 原生设置左侧导航项文本 -> 语义键映射。
+ */
+export const NATIVE_SETTING_NAV_MAP = Object.freeze({
+    通用: 'general',
+    消息通知: 'notification',
+    存储管理: 'storage',
+    音视频通话: 'av',
+    快捷键: 'shortcut',
+    权限设置: 'permission',
+    登录设置: 'login',
+    账号绑定与授权: 'account-bind',
+    超级调色盘: 'super-palette',
+    关于QQ: 'about-qq',
+});
+
+/**
+ * QQNT 原生「通用」设置分节标题 -> 语义键映射。
+ */
+export const NATIVE_SETTING_SECTION_MAP = Object.freeze({
+    界面模式: 'layout-mode',
+    外观设置: 'appearance',
+    聊天: 'chat',
+    文件: 'file',
+    主面板: 'main-panel',
+    浏览: 'browser',
+    顶栏工具: 'topbar-tools',
+    个性化: 'personalized',
+    软件更新: 'update',
+    字体大小: 'font-size',
+    系统设置: 'system',
+    其他: 'other',
 });
 
 export const CT_EVENTS = Object.freeze({

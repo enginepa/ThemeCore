@@ -13,6 +13,7 @@ export const PLUGIN_META = Object.freeze({
     apiVersion: API_VERSION,
     author: 'Engine',
     license: 'MIT',
+    repoUrl: 'https://github.com/enginepa/ThemeCore',
 });
 
 export const CT_ATTRS = Object.freeze({

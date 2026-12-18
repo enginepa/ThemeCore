@@ -43,7 +43,11 @@ function createMetaItem(label, value) {
 
     const v = document.createElement('span');
     v.className = 'ct-hub-meta__value';
-    v.textContent = String(value ?? '-');
+    if (value instanceof Node) {
+        v.append(value);
+    } else {
+        v.textContent = String(value ?? '-');
+    }
 
     el.append(l, v);
     return el;
@@ -268,8 +272,23 @@ export function registerThemeHubSettingsPage() {
 
                 pageRoot.append(group('已安装主题', themeRows));
 
-                // 运行态诊断信息
+                // 运行态诊断与关于信息
                 const matState = meta?.materialState || {};
+                const repoLinkEl = document.createElement('span');
+                repoLinkEl.className = 'ct-hub-meta__link';
+                repoLinkEl.title = '点击复制 GitHub 仓库地址';
+                repoLinkEl.textContent = PLUGIN_META.repoUrl;
+                repoLinkEl.addEventListener('click', () => {
+                    void navigator.clipboard
+                        .writeText(PLUGIN_META.repoUrl)
+                        .then(() => {
+                            ui.toast('已复制 GitHub 仓库地址', 'success');
+                        })
+                        .catch(() => {
+                            ui.toast('复制失败，请手动复制仓库链接', 'error');
+                        });
+                });
+
                 const metaGrid = document.createElement('div');
                 metaGrid.className = 'ct-hub-meta';
                 metaGrid.append(
@@ -282,9 +301,11 @@ export function registerThemeHubSettingsPage() {
                             ? `${matState.activeMaterial} (${matState.ownerTheme || '-'}, ${matState.appliedWindows || 0} 窗)`
                             : '未启用',
                     ),
+                    createMetaItem('插件作者', `${PLUGIN_META.author} (${PLUGIN_META.license})`),
+                    createMetaItem('GitHub 仓库', repoLinkEl),
                 );
 
-                pageRoot.append(group('底座运行状态', [metaGrid]));
+                pageRoot.append(group('底座运行状态与关于', [metaGrid]));
                 container.append(pageRoot);
             };
 

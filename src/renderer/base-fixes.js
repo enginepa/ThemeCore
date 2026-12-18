@@ -213,6 +213,19 @@ export function buildThemeHubSettingsCss() {
 .ct-hub-meta__value {
     color: var(--text_primary, inherit);
     font-weight: 500;
+    text-align: right;
+    word-break: break-all;
+}
+
+.ct-hub-meta__link {
+    color: var(--brand_standard, #0099ff);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.ct-hub-meta__link:hover {
+    opacity: 0.82;
 }
 `;
 }

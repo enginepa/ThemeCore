@@ -9,6 +9,7 @@
   "rendererEntry": "src/renderer.js",
   "extraInfo": {
     "license": "MIT",
+    "repository": "https://github.com/enginepa/ThemeCore",
     "role": "theme-runtime-base",
     "apiVersion": "1.0"
   }

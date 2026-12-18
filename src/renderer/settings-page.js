@@ -33,9 +33,9 @@ function createHubButton(text, variant, onClick, disabled = false) {
     return btn;
 }
 
-function createMetaItem(label, value) {
+function createMetaItem(label, value, fullWidth = false) {
     const el = document.createElement('div');
-    el.className = 'ct-hub-meta__item';
+    el.className = fullWidth ? 'ct-hub-meta__item ct-hub-meta__item--full' : 'ct-hub-meta__item';
 
     const l = document.createElement('span');
     l.className = 'ct-hub-meta__label';
@@ -108,7 +108,7 @@ export function registerThemeHubSettingsPage() {
         id: `${PLUGIN_ID}:settings`,
         plugin: PLUGIN_ID,
         title: '主题切换中心',
-        description: '统一管理所有基于 ThemeCore 的 QQNT 主题，支持一键互斥无刷新热切换。',
+        description: '管理基于 ThemeCore 的 QQNT 主题，支持互斥切换与恢复默认外观。',
         placement: 'panel',
         async render(container) {
             let disposed = false;
@@ -148,8 +148,7 @@ export function registerThemeHubSettingsPage() {
 
                 const subEl = document.createElement('p');
                 subEl.className = 'ct-hub-hero__sub';
-                subEl.textContent =
-                    '统一承载 QQNT 语义标注、结构性避坑底座、DWM 材质托管与频道样式桥，支持多主题一键互斥热切换。';
+                subEl.textContent = '管理已安装的 QQNT 主题插件，提供窗口过滤、基础布局修正与跨窗口配置同步。';
 
                 heroText.append(titleEl, subEl);
                 hero.append(badge, heroText);
@@ -159,11 +158,11 @@ export function registerThemeHubSettingsPage() {
                 const banner = document.createElement('div');
                 banner.className = 'ct-hub-banner';
                 if (activeThemes.length === 0) {
-                    banner.textContent = '当前状态：原生 QQNT 外观（未启用任何主题插件）。';
+                    banner.textContent = '当前使用原生 QQNT 外观。';
                 } else if (activeThemes.length === 1) {
-                    banner.textContent = `当前激活主题：${activeThemes[0].name} v${activeThemes[0].version || '?'}（点击下方其他主题可一键无刷新切换）。`;
+                    banner.textContent = `当前主题：${activeThemes[0].name} v${activeThemes[0].version || '?'}`;
                 } else {
-                    banner.textContent = `检测到多个主题同时启用：${activeThemes.map((t) => t.name).join('、')}，建议点击下方任意主题执行互斥切换。`;
+                    banner.textContent = `当前同时启用了多个主题（${activeThemes.map((t) => t.name).join('、')}），请选择单一主题切换。`;
                 }
                 pageRoot.append(banner);
 
@@ -265,15 +264,14 @@ export function registerThemeHubSettingsPage() {
                 themeRows.push(
                     row({
                         title: '原生 QQNT 外观',
-                        tip: '停用当前激活的主题插件，立即恢复 QQNT 默认样式与系统窗口背景。',
+                        tip: '停用当前主题，恢复 QQNT 默认样式。',
                         tail: nativeActions,
                     }),
                 );
 
                 pageRoot.append(group('已安装主题', themeRows));
 
-                // 运行态诊断与关于信息
-                const matState = meta?.materialState || {};
+                // 运行环境与关于信息
                 const repoLinkEl = document.createElement('span');
                 repoLinkEl.className = 'ct-hub-meta__link';
                 repoLinkEl.title = '点击复制 GitHub 仓库地址';
@@ -295,17 +293,11 @@ export function registerThemeHubSettingsPage() {
                     createMetaItem('ThemeCore API', `v${PLUGIN_META.apiVersion}`),
                     createMetaItem('CloverCore', meta?.cloverVersion || '-'),
                     createMetaItem('QQNT 版本', meta?.qqVersion || '-'),
-                    createMetaItem(
-                        'DWM 材质托管',
-                        matState.activeMaterial && matState.activeMaterial !== 'none'
-                            ? `${matState.activeMaterial} (${matState.ownerTheme || '-'}, ${matState.appliedWindows || 0} 窗)`
-                            : '未启用',
-                    ),
-                    createMetaItem('插件作者', `${PLUGIN_META.author} (${PLUGIN_META.license})`),
-                    createMetaItem('GitHub 仓库', repoLinkEl),
+                    createMetaItem('作者', `${PLUGIN_META.author} (${PLUGIN_META.license})`),
+                    createMetaItem('GitHub', repoLinkEl, true),
                 );
 
-                pageRoot.append(group('底座运行状态与关于', [metaGrid]));
+                pageRoot.append(group('关于与运行环境', [metaGrid]));
                 container.append(pageRoot);
             };
 

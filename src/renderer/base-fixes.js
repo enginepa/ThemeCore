@@ -68,19 +68,29 @@ ${scope} body .sys-notify-card .list-item__content:active {
 }
 
 /* 7. 设置页宿主容器在窄窗口下自适应收缩，避免 .setting-main__content 固定 1000px 导致右侧裁切 */
+${scope} body .setting-layout .setting-main,
 ${scope} body .setting-main .clovernt-host-wrapper,
 ${scope} body .setting-main .clovernt-host-wrapper > .setting-main__content,
 ${scope} body .setting-main .clovernt-host-wrapper .clovernt-scroll-view,
-${scope} body .setting-main .clovernt-host-wrapper .clovernt-panel {
+${scope} body .setting-main .clovernt-host-wrapper .clovernt-panel,
+${scope} body .setting-main .clovernt-host-wrapper .clovernt-page,
+${scope} body .setting-main .clovernt-host-wrapper .clovernt-slot {
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
 }
 
-${scope} body .setting-main .clovernt-host-wrapper > .setting-main__content {
-    flex: 0 1 1000px !important;
+${scope} body .setting-main .clovernt-host-wrapper .clovernt-page,
+${scope} body .setting-main .clovernt-host-wrapper .clovernt-slot {
+    width: 100% !important;
 }
 
+${scope} body .setting-main .clovernt-host-wrapper > .setting-main__content {
+    flex: 0 1 1000px !important;
+    width: 100% !important;
+}
+
+${scope} body .setting-main .clovernt-panel .clovernt-row,
 ${scope} body .setting-main .clovernt-panel .clovernt-row__main {
     min-width: 0 !important;
 }
@@ -96,9 +106,29 @@ export function buildThemeHubSettingsCss() {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    width: 100%;
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
+    overflow-x: hidden;
+}
+
+.ct-hub-page .clovernt-row {
+    min-width: 0;
+    gap: 12px;
+}
+
+.ct-hub-page .clovernt-row__main {
+    min-width: 0;
+    flex: 1 1 0%;
+}
+
+.ct-hub-page .clovernt-row__tip {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.45;
+    word-break: break-word;
 }
 
 .ct-hub-hero {
@@ -191,29 +221,41 @@ export function buildThemeHubSettingsCss() {
 
 .ct-hub-meta {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 8px 14px;
-    padding: 4px 2px;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px 12px;
+    padding: 12px 0;
     font-size: 12px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .ct-hub-meta__item {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 7px 10px;
     border-radius: 6px;
     background: var(--fill_light_primary, rgba(127, 127, 127, 0.06));
+    box-sizing: border-box;
+}
+
+.ct-hub-meta__item--full {
+    grid-column: 1 / -1;
 }
 
 .ct-hub-meta__label {
     color: var(--text_secondary, #888);
+    flex-shrink: 0;
 }
 
 .ct-hub-meta__value {
     color: var(--text_primary, inherit);
     font-weight: 500;
     text-align: right;
+    min-width: 0;
     word-break: break-all;
 }
 
